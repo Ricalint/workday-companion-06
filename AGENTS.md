@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All AI calls go through `generateAiText()` in `src/lib/ai-service.ts`, with prompts in `src/lib/ai-prompts.ts`. Why: one integration point to connect a real service later.
+- Never add simulated, random or hardcoded AI replies; with no service connected, screens show the "not connected" notice. Why: the owner requires honest AI behaviour.
+- Frontend only with local state: no backend, database or sign-in unless the user asks. Why: kept light for a free plan.
