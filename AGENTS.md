@@ -31,6 +31,7 @@ use the editor.
 
 ## Project rules
 
-- All AI calls go through `generateAiText()` in `src/lib/ai-service.ts`, with prompts in `src/lib/ai-prompts.ts`. Why: one integration point to connect a real service later.
-- Never add simulated, random or hardcoded AI replies; with no service connected, screens show the "not connected" notice. Why: the owner requires honest AI behaviour.
-- Frontend only with local state: no backend, database or sign-in unless the user asks. Why: kept light for a free plan.
+- All AI calls go through `generateAiText()` in `src/lib/ai-service.ts`; the server side is `askAi` (`src/lib/ai.functions.ts`) calling the Lovable AI Gateway in `src/lib/ai.server.ts`. Why: one integration point.
+- Prompts are built on the server by `buildPrompt()` in `src/lib/ai-prompts.ts` from a typed task; the browser never sends instructions for the model. Why: keeps the public server function from being a general-purpose model proxy.
+- Never add simulated, random or hardcoded AI replies; a failed call shows a notice and no result. Why: the owner requires honest AI behaviour.
+- No database or sign-in unless the user asks; the only server code is the AI call. Why: kept light for a free plan.

@@ -11,7 +11,8 @@ import {
   fieldClass,
 } from "@/components/ai-bits";
 import { useAi } from "@/hooks/use-ai";
-import { TONES, emailPrompt, type Tone } from "@/lib/ai-prompts";
+import { TONES } from "@/lib/ai-prompts";
+import type { Tone } from "@/lib/ai-service";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/email")({
@@ -41,7 +42,7 @@ function EmailPage() {
   const { loading, failure, run } = useAi();
 
   const generate = async () => {
-    const result = await run(emailPrompt(instructions.trim(), tone));
+    const result = await run({ kind: "email", instructions: instructions.trim(), tone });
     if (result !== null) setEmail(result);
   };
 
@@ -66,6 +67,7 @@ function EmailPage() {
             </label>
             <textarea
               id="instructions"
+              maxLength={4000}
               rows={5}
               value={instructions}
               onChange={(event) => setInstructions(event.target.value)}

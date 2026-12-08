@@ -2,18 +2,25 @@
  * AI SERVICE INTEGRATION POINT
  * ----------------------------
  * Every AI feature in the app (emails, research, chat) calls generateAiText().
- * Nothing here is simulated: with no AI service connected, calls fail with
- * AiNotConnectedError and the screens say so.
- *
- * To connect a service, set VITE_AI_ENDPOINT to a URL that accepts
- *   POST { messages: [{ role, content }] }
- * and answers with JSON holding the reply as `text`
- * (an OpenAI-style `choices[0].message.content` is also understood).
- * Keep private keys behind that URL, never in this browser code.
+ * The request goes to the app's server (src/lib/ai.functions.ts), which asks a
+ * real model through the Lovable AI Gateway. Nothing here is simulated: when the
+ * service cannot be reached, the call fails and the screens say so.
  */
 
-export type AiRole = "system" | "user" | "assistant";
-export type AiMessage = { role: AiRole; content: string };
+export type AiMessage = { role: "user" | "assistant"; content: string };
+export type Tone = "Friendly" | "Formal" | "Persuasive";
+export type ResearchKind = "topic" | "text" | "url";
+
+export type AiTask =
+  | { kind: "email"; instructions: string; tone: Tone }
+  | { kind: "research"; source: ResearchKind; input: string }
+  | { kind: "chat"; messages: AiMessage[] };
+
+export type AiFailureReason = "not_connected" | "credits" | "busy" | "failed";
+export type AiResult = { ok: true; text: string } | { ok: false; reason: AiFailureReason };
+
+/** Sends a task to the server; pages get it from useServerFn(askAi). */
+export type AiSender = (input: { data: AiTask }) => Promise<AiResult>;
 
 export class AiNotConnectedError extends Error {
   constructor() {
@@ -22,50 +29,23 @@ export class AiNotConnectedError extends Error {
   }
 }
 
-export function getAiEndpoint(): string | null {
-  const value: unknown = import.meta.env["VITE_AI_ENDPOINT"];
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
+const FAILURE_TEXT: Record<Exclude<AiFailureReason, "not_connected">, string> = {
+  credits: "The AI allowance for this app has run out, so nothing was generated.",
+  busy: "The AI service is busy right now. Please wait a moment and try again.",
+  failed: "The AI service could not answer this time, so nothing was generated.",
+};
 
+/** The app is wired to the AI Gateway; a failed call still reports itself. */
 export function isAiConnected(): boolean {
-  return getAiEndpoint() !== null;
+  return true;
 }
 
-function readReply(data: unknown): string | null {
-  if (typeof data !== "object" || data === null) return null;
-  const record = data as Record<string, unknown>;
-  if (typeof record["text"] === "string") return record["text"];
-  const choices = record["choices"];
-  if (Array.isArray(choices)) {
-    const first: unknown = choices[0];
-    if (typeof first === "object" && first !== null) {
-      const message = (first as Record<string, unknown>)["message"];
-      if (typeof message === "object" && message !== null) {
-        const content = (message as Record<string, unknown>)["content"];
-        if (typeof content === "string") return content;
-      }
-    }
+export async function generateAiText(task: AiTask, send: AiSender): Promise<string> {
+  const result = await send({ data: task });
+  if (result.ok) {
+    if (result.text.trim() === "") throw new Error(FAILURE_TEXT.failed);
+    return result.text.trim();
   }
-  return null;
-}
-
-export async function generateAiText(
-  messages: AiMessage[],
-  endpoint: string | null = getAiEndpoint(),
-): Promise<string> {
-  if (!endpoint) throw new AiNotConnectedError();
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
-  });
-  if (!response.ok) {
-    throw new Error(`The AI service returned an error (${response.status}).`);
-  }
-  const reply = readReply(await response.json());
-  if (!reply || reply.trim() === "") {
-    throw new Error("The AI service returned an empty reply.");
-  }
-  return reply.trim();
+  if (result.reason === "not_connected") throw new AiNotConnectedError();
+  throw new Error(FAILURE_TEXT[result.reason]);
 }

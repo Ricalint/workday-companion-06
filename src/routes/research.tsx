@@ -12,7 +12,7 @@ import {
   fieldClass,
 } from "@/components/ai-bits";
 import { useAi } from "@/hooks/use-ai";
-import { researchPrompt, type ResearchKind } from "@/lib/ai-prompts";
+import type { ResearchKind } from "@/lib/ai-service";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/research")({
@@ -49,7 +49,7 @@ function ResearchPage() {
   const current = KINDS.find((item) => item.id === kind);
 
   const generate = async () => {
-    const text = await run(researchPrompt(kind, input.trim()));
+    const text = await run({ kind: "research", source: kind, input: input.trim() });
     if (text !== null) setResult(text);
   };
 
@@ -89,6 +89,7 @@ function ResearchPage() {
           {kind === "text" ? (
             <textarea
               aria-label="Article text"
+              maxLength={30000}
               rows={8}
               value={input}
               onChange={(event) => setInput(event.target.value)}

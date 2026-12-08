@@ -11,7 +11,6 @@ import {
   RegenerateButton,
 } from "@/components/ai-bits";
 import { useAi } from "@/hooks/use-ai";
-import { CHAT_SYSTEM } from "@/lib/ai-prompts";
 import type { AiMessage } from "@/lib/ai-service";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +53,7 @@ function ChatPage() {
   // Sends the whole conversation each time: the AI service keeps no memory.
   const ask = async (history: AiMessage[]) => {
     setMessages(history);
-    const reply = await run([CHAT_SYSTEM, ...history]);
+    const reply = await run({ kind: "chat", messages: history });
     if (reply !== null) setMessages([...history, { role: "assistant", content: reply }]);
   };
 
@@ -148,6 +147,7 @@ function ChatPage() {
         >
           <input
             aria-label="Your message"
+            maxLength={8000}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Type your message…"
